@@ -60,24 +60,26 @@ def generate(pipe, model, images, prompt, prompt_src, alpha, seed, size=None, **
 
 
 # ----------------------------------------------------------------------------- edit
-def edit_alpha(strength, start=0.5):
-    """Project a uniform edit strength in [0, 1] onto the interpolation weight.
+EDIT_ALPHA_START = 0.5
 
-    The edit response is not linear in alpha: frames barely change for alpha < ~0.5 and the
-    edit happens between 0.5 and 1. strength=0 keeps alpha=0 (the source image); strength in
-    (0, 1] maps linearly onto [start, 1]. With start=0.5, strengths [0, .2, .4, .6, .8, 1]
-    give the paper grid [0, .6, .7, .8, .9, 1].
+
+def edit_alpha(strength):
+    """Map an edit strength in [0, 1] to the interpolation weight alpha.
+
+    The edit is not linear in alpha: frames barely change for alpha < ~0.5 and the edit
+    happens between 0.5 and 1. strength=0 keeps alpha=0 (the input image); strengths in
+    (0, 1] map linearly onto [0.5, 1], so [0, .2, .4, .6, .8, 1] -> [0, .6, .7, .8, .9, 1].
     """
-    return 0.0 if strength == 0 else start + (1.0 - start) * strength
+    return 0.0 if strength == 0 else EDIT_ALPHA_START + (1.0 - EDIT_ALPHA_START) * strength
 
 
-def run_edit(pipe, model, ex, out, strengths, seed, start=0.5):
+def run_edit(pipe, model, ex, out, strengths, seed):
     image = Image.open(ex / "image.png").convert("RGB")
     src, tgt = (ex / "src.json").read_text(), (ex / "tgt.json").read_text()
     for s in strengths:
-        img = generate(pipe, model, [image], tgt, src, edit_alpha(s, start), seed, size=(1024, 1024))
+        img = generate(pipe, model, [image], tgt, src, edit_alpha(s), seed, size=(1024, 1024))
         img.save(out / f"strength_{s:.2f}.png")
-        print(f"saved {out / f'strength_{s:.2f}.png'} (alpha={edit_alpha(s, start):.2f})")
+        print(f"saved {out / f'strength_{s:.2f}.png'}")
 
 
 # ----------------------------------------------------------------------------- blend
@@ -127,9 +129,8 @@ def main():
     ap.add_argument("--example", required=True, help="example folder")
     ap.add_argument("--out", default="results")
     ap.add_argument("--alphas", type=float, nargs="+", default=None,
-                    help="edit: edit strengths in [0,1] (default 0 .2 .4 .6 .8 1); blend: blend weights (default 0..1 step .1)")
-    ap.add_argument("--edit_start", type=float, default=0.5,
-                    help="edit: alpha that strength>0 starts from (strength s -> start + (1-start)*s; 0 = no projection)")
+                    help="edit: edit strengths in [0,1], 0 = input image, 1 = full edit (default 0 .2 .4 .6 .8 1); "
+                         "blend: blend weights in [0,1] (default 0 .1 ... 1)")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--no_offload", action="store_true", help="keep the whole model on GPU (needs >40GB)")
     args = ap.parse_args()
@@ -144,7 +145,7 @@ def main():
 
     with torch.no_grad():
         if args.task == "edit":
-            run_edit(pipe, args.model, ex, out, args.alphas, args.seed, args.edit_start)
+            run_edit(pipe, args.model, ex, out, args.alphas, args.seed)
         else:
             run_blend(pipe, args.model, ex, out, args.alphas, args.seed)
 

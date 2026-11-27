@@ -29,12 +29,7 @@ Without [uv](https://docs.astral.sh/uv/), `python -m venv .venv` and `pip instal
 python run.py --model fibo  --task edit --example examples/edit/origami
 python run.py --model flux2 --task edit --example examples/edit/rose_dried
 ```
-`--alphas` sets edit strengths in `[0, 1]` (default `0 0.2 0.4 0.6 0.8 1`). The edit happens mostly in the upper half of the interpolation range, so a strength `s > 0` is mapped to `α = 0.5 + 0.5·s`; `s = 0` returns the input image. Use `--edit_start` to change the 0.5 offset (`0` disables the mapping).
-
-To reproduce the paper's FLUX.2 rose example, pass its α values directly:
-```bash
-python run.py --model flux2 --task edit --example examples/edit/rose_dried --edit_start 0 --alphas 0 0.5 0.6 0.7 0.8 1.0
-```
+`--alphas` sets the edit strengths in `[0, 1]`: `0` returns the input image and `1` gives the full edit (default `0 0.2 0.4 0.6 0.8 1`).
 
 ## Continuous blending
 ```bash
