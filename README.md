@@ -60,10 +60,9 @@ If `gemini-2.5-flash` is unavailable for your account, pass `--model gemini-3.8-
 Each example folder holds `src.json` and `tgt.json` plus the input image(s):
 ```
 examples/edit/origami/            image.png, src.json, tgt.json
-examples/edit/rose_dried/         src.json, tgt.json   (image.png: see below)
+examples/edit/rose_dried/         image.png, src.json, tgt.json   (image from PIE-Bench)
 examples/blend/farmer_scientist/  image_a.png, image_b.png, src.json, tgt.json
 ```
-The rose input is from [PIE-Bench](https://github.com/cure-lab/PnPInversion) and is not included. Download PIE-Bench and copy `4_change_attribute_content_40/424000000004` to `examples/edit/rose_dried/image.png`.
 
 ## License
 Released under [CC-BY-NC-4.0](LICENSE), for non-commercial use only. The models are subject to their own licenses: [FIBO-Edit](https://huggingface.co/briaai/Fibo-Edit) and [FLUX.2 [klein] base 9B](https://huggingface.co/black-forest-labs/FLUX.2-klein-base-9B).

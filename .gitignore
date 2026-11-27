@@ -3,6 +3,3 @@ __pycache__/
 *.pyc
 results/
 .claude/
-
-# PIE-Bench input (not redistributed; see README)
-examples/edit/rose_dried/image.png
