@@ -16,7 +16,7 @@ Supports **continuous editing** and **continuous blending** with [FIBO-Edit](htt
 
 ## Installation
 ```bash
-git clone https://github.com/saarhuberman/token-to-token.git
+git clone -b main https://github.com/saarhuberman/token-to-token.git
 cd token-to-token
 uv venv --python 3.11 && source .venv/bin/activate
 uv pip install -r requirements.txt
