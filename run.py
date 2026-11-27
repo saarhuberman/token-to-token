@@ -1,10 +1,12 @@
 """Token-to-Token: continuous editing and blending with FIBO-Edit or FLUX.2 [klein].
 
-Examples:
+Examples (precomputed prompts):
     python run.py --model fibo  --task edit  --example examples/edit/origami
-    python run.py --model flux2 --task edit  --example examples/edit/origami
-    python run.py --model fibo  --task blend --example examples/blend/farmer_scientist
-    python run.py --model flux2 --task blend --example examples/blend/farmer_scientist
+    python run.py --model fibo  --task blend --example examples/blend/vendor_librarian
+
+Examples (raw inputs; aligned prompts are generated with Gemini and saved with the outputs):
+    python run.py --model fibo  --task edit  --image photo.png --instruction "Turn the cat into a lion"
+    python run.py --model flux2 --task blend --image_a a.png --image_b b.png
 
 An example folder contains `src.json` / `tgt.json` (structurally aligned prompts, see
 prepare_prompts.py) and either `image.png` (edit) or `image_a.png` + `image_b.png` (blend).
@@ -126,7 +128,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=["fibo", "flux2"], required=True)
     ap.add_argument("--task", choices=["edit", "blend"], required=True)
-    ap.add_argument("--example", required=True, help="example folder")
+    ap.add_argument("--example", help="example folder with precomputed src.json / tgt.json")
+    ap.add_argument("--image", help="edit from raw inputs: input image (with --instruction)")
+    ap.add_argument("--instruction", help="edit from raw inputs: edit instruction")
+    ap.add_argument("--image_a", help="blend from raw inputs: first image (with --image_b)")
+    ap.add_argument("--image_b", help="blend from raw inputs: second image")
+    ap.add_argument("--gemini_model", default="gemini-2.5-flash", help="LLM for raw inputs (needs GEMINI_API_KEY)")
     ap.add_argument("--out", default="results")
     ap.add_argument("--alphas", type=float, nargs="+", default=None,
                     help="edit: edit strengths in [0,1], 0 = input image, 1 = full edit (default 0 .2 .4 .6 .8 1); "
@@ -138,8 +145,24 @@ def main():
     if args.alphas is None:
         args.alphas = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0] if args.task == "edit" else [round(i / 10, 1) for i in range(11)]
 
-    ex = Path(args.example)
-    out = Path(args.out) / f"{args.model}_{args.task}" / ex.name
+    if args.example:
+        ex = Path(args.example)
+        out = Path(args.out) / f"{args.model}_{args.task}" / ex.name
+    else:
+        # Raw inputs: write the inputs and the generated aligned prompts next to the outputs,
+        # so the output folder can be reused later with --example (no LLM call).
+        if args.task == "edit" and not (args.image and args.instruction):
+            ap.error("editing needs --example, or --image and --instruction")
+        if args.task == "blend" and not (args.image_a and args.image_b):
+            ap.error("blending needs --example, or --image_a and --image_b")
+        from prepare_prompts import prepare_example
+
+        name = Path(args.image).stem if args.task == "edit" else f"{Path(args.image_a).stem}_{Path(args.image_b).stem}"
+        out = ex = Path(args.out) / f"{args.model}_{args.task}" / name
+        if args.task == "edit":
+            prepare_example(ex, image=args.image, instruction=args.instruction, model=args.gemini_model)
+        else:
+            prepare_example(ex, image_a=args.image_a, image_b=args.image_b, model=args.gemini_model)
     out.mkdir(parents=True, exist_ok=True)
     pipe = load_pipeline(args.model, offload=not args.no_offload)
 

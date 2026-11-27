@@ -324,6 +324,36 @@ def refine_alignment(src_str, edit_str, edit_instruction, image, model):
 
 
 # ----------------------------------------------------------------------------- main
+DEFAULT_MODEL = "gemini-2.5-flash"
+
+
+def prepare_example(out, image=None, instruction=None, image_a=None, image_b=None, model=DEFAULT_MODEL):
+    """Write an example folder: the input image(s) plus aligned src.json / tgt.json.
+
+    Editing: `image` + `instruction`. Blending: `image_a` + `image_b`.
+    """
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    if image:  # editing
+        assert instruction, "an edit instruction is required for editing"
+        img = Image.open(image).convert("RGB")
+        src, tgt = paired_prompts([img], EDIT_SYSTEM_PROMPT, EDIT_USER_PROMPT.format(user_prompt=instruction), model)
+        src, tgt = refine_alignment(src, tgt, instruction, img, model)
+        shutil.copy(image, out / "image.png")
+    else:  # blending
+        assert image_a and image_b, "give an image + instruction (editing) or two images (blending)"
+        img_a, img_b = (Image.open(p).convert("RGB") for p in (image_a, image_b))
+        src, tgt = paired_prompts([img_a, img_b], BLEND_SYSTEM_PROMPT, BLEND_USER_PROMPT, model)
+        inferred = json.loads(tgt).get("edit_instruction", "")  # inferred by the LLM in stage 1
+        src, tgt = refine_alignment(src, tgt, inferred, img_a, model)
+        shutil.copy(image_a, out / "image_a.png")
+        shutil.copy(image_b, out / "image_b.png")
+    (out / "src.json").write_text(src)
+    (out / "tgt.json").write_text(tgt)
+    print(f"saved {out / 'src.json'} and {out / 'tgt.json'}")
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--image", help="input image (editing)")
@@ -331,28 +361,9 @@ def main():
     ap.add_argument("--image_a", help="first image (blending)")
     ap.add_argument("--image_b", help="second image (blending)")
     ap.add_argument("--out", required=True, help="output example folder")
-    ap.add_argument("--model", default="gemini-2.5-flash")
+    ap.add_argument("--model", default=DEFAULT_MODEL)
     args = ap.parse_args()
-
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    if args.image:  # editing
-        assert args.instruction, "--instruction is required for editing"
-        image = Image.open(args.image).convert("RGB")
-        src, tgt = paired_prompts([image], EDIT_SYSTEM_PROMPT, EDIT_USER_PROMPT.format(user_prompt=args.instruction), args.model)
-        src, tgt = refine_alignment(src, tgt, args.instruction, image, args.model)
-        shutil.copy(args.image, out / "image.png")
-    else:  # blending
-        assert args.image_a and args.image_b, "give --image (+ --instruction) or --image_a and --image_b"
-        image_a, image_b = (Image.open(p).convert("RGB") for p in (args.image_a, args.image_b))
-        src, tgt = paired_prompts([image_a, image_b], BLEND_SYSTEM_PROMPT, BLEND_USER_PROMPT, args.model)
-        instruction = json.loads(tgt).get("edit_instruction", "")  # inferred by the LLM in stage 1
-        src, tgt = refine_alignment(src, tgt, instruction, image_a, args.model)
-        shutil.copy(args.image_a, out / "image_a.png")
-        shutil.copy(args.image_b, out / "image_b.png")
-    (out / "src.json").write_text(src)
-    (out / "tgt.json").write_text(tgt)
-    print(f"saved {out / 'src.json'} and {out / 'tgt.json'}")
+    prepare_example(args.out, args.image, args.instruction, args.image_a, args.image_b, args.model)
 
 
 if __name__ == "__main__":
