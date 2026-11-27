@@ -38,7 +38,7 @@ python run.py --model flux2 --task edit --example examples/edit/rose_dried --edi
 
 ## Continuous blending
 ```bash
-python run.py --model fibo  --task blend --example examples/blend/farmer_scientist
+python run.py --model fibo  --task blend --example examples/blend/vendor_librarian
 python run.py --model flux2 --task blend --example examples/blend/farmer_scientist
 ```
 `--alphas` are the blend weights (default `0.0 0.1 ... 1.0`).
@@ -61,6 +61,7 @@ Each example folder holds `src.json` and `tgt.json` plus the input image(s):
 ```
 examples/edit/origami/            image.png, src.json, tgt.json
 examples/edit/rose_dried/         image.png, src.json, tgt.json   (image from PIE-Bench)
+examples/blend/vendor_librarian/   image_a.png, image_b.png, src.json, tgt.json
 examples/blend/farmer_scientist/  image_a.png, image_b.png, src.json, tgt.json
 ```
 
